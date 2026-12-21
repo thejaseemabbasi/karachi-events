@@ -1,0 +1,31 @@
+# Optional: run the sync from GitHub instead of the server.
+# Only useful if your database accepts connections from outside (Hostinger: hPanel → Databases → Remote MySQL).
+# To turn it on, uncomment the schedule lines and add the secrets under Settings → Secrets and variables → Actions.
+name: Scheduled sync
+on:
+  workflow_dispatch: {}
+  # schedule:
+  #   - cron: "59 18 * * *"   # 11:59 PM Karachi; Settings decide if a run is due
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run sync:scheduled
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          FACEBOOK_APP_TOKEN: ${{ secrets.FACEBOOK_APP_TOKEN }}
+          AUTH_TWITTER_ID: ${{ secrets.AUTH_TWITTER_ID }}
+          AUTH_TWITTER_SECRET: ${{ secrets.AUTH_TWITTER_SECRET }}
+          AUTH_FACEBOOK_SCOPES: ${{ vars.AUTH_FACEBOOK_SCOPES }}
+          SYNC_MAX_SECONDS: "3000"
+          SYNC_MAX_PAGES: "300"
