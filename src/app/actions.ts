@@ -7,6 +7,7 @@ import { auth, signIn, signOut } from "@/auth";
 import { prisma } from "@/lib/db";
 import { saveSettings, toList, type AppSettings, type Frequency } from "@/lib/settings";
 import { createRun, executeRun, SyncBusyError } from "@/lib/sync/run";
+import { PUBLIC_COOLDOWN_MIN } from "@/lib/schedule";
 
 const COOLDOWN_MS = 30 * 60_000;
 
@@ -23,8 +24,15 @@ async function requireAdmin() {
 }
 
 async function startRun(kind: "manual" | "url", url?: string) {
-  const user = await requireUser();
-  if (user.role !== "admin") {
+  const user = (await auth())?.user;
+  if (!user?.id) {
+    // anyone can sync; visitors without an account share a short cooldown so the paid search/AI keys can't be hammered
+    const since = new Date(Date.now() - PUBLIC_COOLDOWN_MIN * 60_000);
+    const recent = await prisma.syncRun.findFirst({
+      where: { trigger: { in: ["manual", "url"] }, OR: [{ finishedAt: { gte: since } }, { startedAt: { gte: since } }] },
+    });
+    if (recent) redirect("/sync?error=recent");
+  } else if (user.role !== "admin") {
     const recent = await prisma.syncRun.findFirst({
       where: { triggeredById: user.id, startedAt: { gte: new Date(Date.now() - COOLDOWN_MS) } },
     });
@@ -32,13 +40,13 @@ async function startRun(kind: "manual" | "url", url?: string) {
   }
   let runId: string;
   try {
-    runId = (await createRun(kind, user.id)).id;
+    runId = (await createRun(kind, user?.id ?? null)).id;
   } catch (e) {
     if (e instanceof SyncBusyError) redirect("/sync?error=busy");
     throw e;
   }
   // keep working after the response is sent; the Sync page polls for progress
-  after(() => executeRun({ runId, trigger: kind, userId: user.id, url }).then(() => undefined));
+  after(() => executeRun({ runId, trigger: kind, userId: user?.id ?? null, url }).then(() => undefined));
   redirect(`/sync?run=${runId}`);
 }
 
@@ -72,7 +80,7 @@ export async function saveSettingsAction(form: FormData) {
   await requireAdmin();
   const freq = String(form.get("scheduleFrequency")) as Frequency;
   const patch: Partial<AppSettings> = {
-    scheduleFrequency: (["off", "daily", "alternate", "weekly"] as const).includes(freq) ? freq : "alternate",
+    scheduleFrequency: (["off", "daily", "alternate", "weekly"] as const).includes(freq) ? freq : "weekly",
     lookaheadDays: Math.min(365, Math.max(7, Number(form.get("lookaheadDays")) || 60)),
     lookbackDays: Math.min(30, Math.max(0, Number(form.get("lookbackDays")) || 1)),
     xQuery: String(form.get("xQuery") ?? "").trim().slice(0, 512),

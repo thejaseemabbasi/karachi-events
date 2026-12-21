@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { after } from "next/server";
+import { maybeRunScheduledSync } from "@/lib/autoSync";
 import { CATEGORIES, CATEGORY_KEYS } from "@/lib/categories";
 import {
   addDays, addMonths, fmtDay, isDay, karachiDay, monthEnd, monthStart, parts, weekStart,
@@ -71,6 +73,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     console.error("[home] could not load events:", e);
     return <SetupNotice health={await checkHealth()} />;
   }
+  // weekly (or whatever Settings says) auto-sync, started in the background after the page is sent
+  after(maybeRunScheduledSync);
   const toggleCat = (c: string) => (q.cats.includes(c) ? q.cats.filter((x) => x !== c) : [...q.cats, c]);
 
   return (

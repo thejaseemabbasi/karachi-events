@@ -1,6 +1,6 @@
 # Karachi Events
 
-A public website that lists every event in Karachi (concerts, university seminars, religious gatherings, rallies, expos, workshops, sports, professional meet-ups) in **day, week, month and list views**, with no end date. People can **sign in with Facebook, X, Instagram or LinkedIn**, run a **sync**, scan a link, and connect accounts so syncs can search those platforms. Admins choose how often the **scheduled sync** runs at **11:59 PM Karachi time**: every day, **every other day** (default), weekly or off.
+A public website that lists every event in Karachi (concerts, university seminars, religious gatherings, rallies, expos, workshops, sports, professional meet-ups) in **day, week, month and list views**, with no end date. Anyone can press **Sync now** to update the calendar on the spot (visitors without an account share a 10-minute cooldown). People can **sign in with Facebook, X, Instagram or LinkedIn** and connect accounts so syncs can search those platforms. The **scheduled sync** runs **once a week** by default (admins can switch it to every day, every other day or off). It starts by itself when due, the first time someone visits the site; a cron job can pin it to **11:59 PM Karachi time**.
 
 Click any event to open its **details**: date and time, venue with a map link, organiser, entry, contact, description, poster, ticket or registration link, add-to-calendar, and **every page and post it was found on**, each with the exact text that mentions it.
 
@@ -86,7 +86,7 @@ A provider's button only appears when both of its values are set. **The first pe
 1. Push this folder to GitHub and import it in Vercel.
 2. Add every variable from `.env.example`, including `AUTH_URL`, `AUTH_SECRET` (`npx auth secret`) and `CRON_SECRET`.
 3. Run `npx prisma db push && npm run db:seed` once against the production database.
-4. `vercel.json` calls `/api/cron/sync` every day at 18:59 UTC, which is **11:59 PM in Karachi**. The app then checks Settings: *Every other day* runs on alternate nights, *Weekly* every seventh night, and *Off* skips.
+4. `vercel.json` calls `/api/cron/sync` every day at 18:59 UTC, which is **11:59 PM in Karachi**. The app then checks Settings: *Weekly* (default) runs every seventh night, *Every other day* on alternate nights, and *Off* skips. Without any cron, the first page visit after a sync falls due starts it in the background.
 
 **Long syncs:** Vercel caps function run time by plan. If yours is short, set `SYNC_MAX_SECONDS` to fit, or turn on the optional **GitHub Actions** workflow (`.github/workflows/scheduled-sync.yml`, manual-only until you uncomment its schedule). It runs the same scheduled sync for up to 60 minutes. Add the same secrets to the repository.
 

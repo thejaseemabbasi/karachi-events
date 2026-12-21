@@ -92,3 +92,11 @@ test("JSON-LD times: UTC midnight means no time, offsets convert to Karachi", ()
   assert.equal(mk("2026-12-20T19:30:00+05:00").timeText, "7:30 PM");
   assert.equal(mk("2026-12-20").timeText, null);
 });
+
+test("weekly schedule runs once every seven nights", () => {
+  const nights = Array.from({ length: 22 }, (_, i) => new Date(Date.UTC(2026, 11, 1 + i, 18, 59)));
+  let last: string | null = null;
+  const ran: string[] = [];
+  for (const n of nights) if (isDue("weekly", last, n)) { ran.push(n.toISOString().slice(0, 10)); last = n.toISOString(); }
+  assert.deepEqual(ran, ["2026-12-01", "2026-12-08", "2026-12-15", "2026-12-22"]);
+});

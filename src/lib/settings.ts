@@ -26,7 +26,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  scheduleFrequency: "alternate",
+  scheduleFrequency: "weekly",
   scheduleTime: "23:59",
   lookaheadDays: 60,
   lookbackDays: 1,

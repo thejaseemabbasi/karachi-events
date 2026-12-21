@@ -32,7 +32,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {(Object.keys(FREQUENCY_LABEL) as (keyof typeof FREQUENCY_LABEL)[]).map((f) => (
               <label key={f}>
                 <input type="radio" name="scheduleFrequency" value={f} defaultChecked={s.scheduleFrequency === f} />
-                {FREQUENCY_LABEL[f]}{f === "alternate" ? " (recommended)" : ""}
+                {FREQUENCY_LABEL[f]}{f === "weekly" ? " (recommended)" : ""}
               </label>
             ))}
           </div>

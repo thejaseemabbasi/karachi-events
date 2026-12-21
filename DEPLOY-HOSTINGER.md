@@ -96,7 +96,7 @@ curl -s "https://your-domain.com/api/cron/sync?key=YOUR_CRON_SECRET" > /dev/null
 
 Schedule it **daily at 18:59**. Hostinger servers run on UTC, and 18:59 UTC is 11:59 PM in Karachi. If your server shows Asia/Karachi time, use 23:59 instead.
 
-It fires every night, but the app only syncs when it's due under **Settings → Scheduled sync**: every other day (default), every day, weekly, or off. The request returns at once and the sync runs in the background. Each run then appears on the **Sync** page.
+It fires every night, but the app only syncs when it's due under **Settings → Scheduled sync**: weekly (default), every day, every other day, or off. The cron job is optional: without it, the first visit to the site after a sync falls due starts it in the background, just not at exactly 11:59 PM. The request returns at once and the sync runs in the background. Each run then appears on the **Sync** page.
 
 ### A5. Turn on HTTPS and your domain
 Point the domain at the app (hPanel does this when you create the website) and enable the free **SSL** certificate. Social logins only work over `https://`.

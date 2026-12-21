@@ -2,7 +2,7 @@ import Link from "next/link";
 import { auth, enabledProviders } from "@/auth";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { FREQUENCY_LABEL, nextRunText } from "@/lib/schedule";
+import { FREQUENCY_LABEL, nextRunText, PUBLIC_COOLDOWN_MIN } from "@/lib/schedule";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { consentAction, disconnectAction, scanUrlAction, signInAction, syncNowAction } from "@/app/actions";
 import type { SyncStats } from "@/lib/sync/types";
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const ERRORS: Record<string, string> = {
   busy: "A sync is already running. You can follow it below.",
   cooldown: "You ran a sync in the last 30 minutes. Please wait before starting another.",
+  recent: "A sync just ran, so the calendar is already up to date. You can start another in a few minutes.",
   url: "That doesn't look like a web link. Paste a full address starting with https://",
   admin: "Only admins can change settings.",
   lastaccount: "You can't disconnect your only sign-in account.",
@@ -56,8 +57,11 @@ export default async function SyncPage({ searchParams }: { searchParams: Promise
       <div className="grid2" style={{ margin: "16px 0" }}>
         <section className="panel">
           <h2>Run a sync</h2>
-          {user ? (
-            <>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Updates the calendar right now from every public source. It takes a few minutes; you can watch it below.
+            {!user && ` No account needed. After a sync, the next one can start ${PUBLIC_COOLDOWN_MIN} minutes later.`}
+          </p>
+          <>
               <form action={syncNowAction}>
                 <button className="btn coral" type="submit" disabled={running}>{running ? "Sync running…" : "Sync now"}</button>
               </form>
@@ -71,10 +75,7 @@ export default async function SyncPage({ searchParams }: { searchParams: Promise
                   <button className="btn" type="submit" disabled={running}>Scan</button>
                 </div>
               </form>
-            </>
-          ) : (
-            <p>Please <Link className="go" href="/login?next=/sync">sign in</Link> to run a sync. Browsing the calendar needs no account.</p>
-          )}
+          </>
         </section>
 
         {user && (

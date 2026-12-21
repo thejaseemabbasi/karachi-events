@@ -2,6 +2,9 @@ import type { Frequency } from "./settings";
 
 const HOUR = 3_600_000;
 
+/** Visitors who aren't signed in share one cooldown: a new manual sync can start this many minutes after the last one. */
+export const PUBLIC_COOLDOWN_MIN = 10;
+
 /** Minimum gap between scheduled runs for each frequency (slack absorbs cron jitter). */
 export const MIN_GAP_HOURS: Record<Exclude<Frequency, "off">, number> = {
   daily: 20,
