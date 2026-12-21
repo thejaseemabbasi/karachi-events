@@ -1,0 +1,57 @@
+# Hostinger VPS (or any server with Docker):
+#   1. point your domain's A record at the server
+#   2. cp .env.example .env  and fill it in (DOMAIN, POSTGRES_PASSWORD, AUTH_*, API keys)
+#   3. docker compose up -d --build
+# Caddy gets an HTTPS certificate automatically (social logins require https).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: karachi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: karachi_events
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U karachi -d karachi_events"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        DB_PROVIDER: postgresql
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://karachi:${POSTGRES_PASSWORD}@db:5432/karachi_events
+      AUTH_URL: https://${DOMAIN:?set DOMAIN in .env}
+      INTERNAL_SCHEDULER: "true"
+      SYNC_MAX_SECONDS: "3000"
+      SYNC_MAX_PAGES: "300"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
