@@ -1,0 +1,139 @@
+// Karachi Events — data model.
+// This is a template: scripts/prepare-db.mjs writes prisma/schema.prisma from it, choosing
+// "mysql" when DATABASE_URL starts with mysql:// (Hostinger databases) and "postgresql" otherwise.
+// Column types are chosen to work on both.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "__PROVIDER__"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Auth.js tables ----------
+
+model User {
+  id                 String    @id @default(cuid())
+  name               String?   @db.VarChar(191)
+  email              String?   @unique @db.VarChar(191)
+  emailVerified      DateTime?
+  image              String?   @db.Text
+  role               String    @default("user") @db.VarChar(16) // "user" | "admin"
+  // The person agrees that their connected social accounts may be used by scheduled syncs
+  allowScheduledSync Boolean   @default(false)
+  accounts           Account[]
+  sessions           Session[]
+  syncRuns           SyncRun[]
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String  @db.VarChar(32)
+  provider          String  @db.VarChar(64)
+  providerAccountId String  @db.VarChar(191)
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String? @db.VarChar(64)
+  scope             String? @db.Text
+  id_token          String? @db.Text
+  session_state     String? @db.Text
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @db.VarChar(191)
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String   @db.VarChar(191)
+  token      String   @unique @db.VarChar(191)
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------- Events ----------
+
+model Event {
+  id              String        @id @default(cuid())
+  title           String        @db.Text
+  description     String?       @db.Text
+  // Dates are stored as UTC midnight of the Karachi calendar day (no time component)
+  startDate       DateTime
+  endDate         DateTime?
+  timeText        String?       @db.VarChar(191) // e.g. "7–10 PM" as published
+  venue           String?       @db.Text
+  organizer       String?       @db.Text
+  category        String        @db.VarChar(32) // see src/lib/categories.ts
+  price           String?       @db.VarChar(191)
+  status          String        @default("listed") @db.VarChar(16) // "confirmed" | "listed" | "expected"
+  url             String        @db.Text // best link for details
+  registrationUrl String?       @db.Text // tickets or registration form
+  contact         String?       @db.Text // phone, email or handle as published
+  imageUrl        String?       @db.Text
+  fingerprint     String        @unique @db.VarChar(191)
+  hidden          Boolean       @default(false)
+  manual          Boolean       @default(false) // corrected by an admin; sync won't overwrite text fields
+  firstSeenAt     DateTime      @default(now())
+  lastSeenAt      DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  sources         EventSource[]
+
+  @@index([startDate])
+  @@index([endDate])
+  @@index([category])
+}
+
+/// One row per place an event was found: the page, post or listing it came from.
+model EventSource {
+  id        String   @id @default(cuid())
+  eventId   String
+  url       String   @db.Text
+  urlHash   String   @db.VarChar(64)
+  platform  String   @db.VarChar(32) // "web" | "listing" | "watched" | "x" | "facebook" | "instagram" | "linkedin" | "seed" | "manual"
+  title     String?  @db.Text // page or post title
+  snippet   String?  @db.Text // search snippet or caption
+  excerpt   String?  @db.Text // the sentences on that page that describe this event
+  foundAt   DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, urlHash])
+}
+
+// ---------- Sync ----------
+
+model SyncRun {
+  id            String    @id @default(cuid())
+  trigger       String    @db.VarChar(16) // "manual" | "scheduled" | "url" | "cli"
+  status        String    @default("running") @db.VarChar(16) // "running" | "done" | "partial" | "failed"
+  triggeredById String?
+  triggeredBy   User?     @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  stats         String    @db.Text // JSON text
+  log           String    @db.Text
+
+  @@index([startedAt])
+}
+
+model Setting {
+  key       String   @id @db.VarChar(64)
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
