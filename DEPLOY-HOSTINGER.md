@@ -41,11 +41,11 @@ The **CI** workflow then runs on every push: tests, type check and a production 
 hPanel → **Databases → MySQL Databases** (or *Management*) → create:
 - Database name, e.g. `u123456789_events`
 - User, e.g. `u123456789_events`, with a strong password
-- Note the **host** shown there. It's usually `localhost` for apps on the same account.
+- Use `127.0.0.1` as the host (Hostinger's recommendation for Node.js apps).
 
 Your `DATABASE_URL` will look like this:
 ```
-mysql://u123456789_events:YOUR_PASSWORD@localhost:3306/u123456789_events
+mysql://u123456789_events:YOUR_PASSWORD@127.0.0.1:3306/u123456789_events
 ```
 If the password contains `@ : / ? # %`, URL-encode them (`@` → `%40`, `#` → `%23`, `%` → `%25`, `/` → `%2F`, `:` → `%3A`).
 
@@ -148,8 +148,12 @@ Use your live domain in every callback URL: `https://your-domain.com/api/auth/ca
 
 ## Troubleshooting
 
+**First stop: open `https://your-domain.com/api/health`.** It lists which settings are missing (true/false only, never the values) and what the database says, with a plain-language fix. If the calendar can't load, the home page shows the same checklist.
+
 | Symptom | Fix |
 |---|---|
+| Home page says "The calendar can't load yet" | Fix the items it lists in the app's **Environment variables**, then click **Redeploy**. |
+| Sign-in shows "There was a problem with the server configuration" | `AUTH_SECRET` is missing or empty at runtime. Re-enter it (letters and numbers only), then **Redeploy**. |
 | Start fails with `Database setup failed` | Check `DATABASE_URL`: host, port 3306/5432, URL-encoded password, and that the user has rights on the database. |
 | Your database user can't create tables | Create them once from your computer with `DATABASE_URL=… npm run db:push`, then set `SKIP_DB_SETUP=true`. |
 | Login shows "Configuration" or redirect errors | `AUTH_URL` must be your exact https domain, and the callback URL in the provider's settings must match. |

@@ -5,6 +5,8 @@ import {
 } from "@/lib/dates";
 import { getEventsBetween, onDay, type EventView } from "@/lib/events";
 import { EventCard } from "@/components/EventCard";
+import { SetupNotice } from "@/components/SetupNotice";
+import { checkHealth } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +64,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     q: (sp.q ?? "").slice(0, 80),
   };
   const range = rangeFor(q.view, q.date);
-  const events = await getEventsBetween(range[0], range[1], { cats: q.cats, status: q.status, q: q.q });
+  let events: EventView[];
+  try {
+    events = await getEventsBetween(range[0], range[1], { cats: q.cats, status: q.status, q: q.q });
+  } catch (e) {
+    console.error("[home] could not load events:", e);
+    return <SetupNotice health={await checkHealth()} />;
+  }
   const toggleCat = (c: string) => (q.cats.includes(c) ? q.cats.filter((x) => x !== c) : [...q.cats, c]);
 
   return (

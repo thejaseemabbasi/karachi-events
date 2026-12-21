@@ -4,6 +4,10 @@
  *   2. creates or updates the tables (prisma db push; never drops data)
  *   3. loads the researched events if the calendar is empty
  * Set SKIP_DB_SETUP=true to skip steps 2–3.
+ *
+ * `--build` (used by `npm run build`): the same steps during the build, so hosts that start the
+ * app without `npm start` (e.g. Hostinger's Next.js preset) still get their tables. A database
+ * problem here only warns; it never fails the build.
  */
 import { execSync } from "node:child_process";
 
@@ -13,6 +17,8 @@ try {
 } catch {
   /* no .env file */
 }
+
+const duringBuild = process.argv.includes("--build");
 
 async function main() {
   execSync("node scripts/prepare-db.mjs", { stdio: "inherit" });
@@ -41,5 +47,9 @@ async function main() {
 main().catch((e) => {
   console.error("[bootstrap] Database setup failed:", e?.message ?? e);
   console.error("Check DATABASE_URL (special characters in the password must be URL-encoded).");
+  if (duringBuild) {
+    console.warn("[bootstrap] Continuing the build; tables will be created on start, or open /api/health on the live site.");
+    process.exit(0);
+  }
   process.exit(1);
 });

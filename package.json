@@ -5,7 +5,7 @@
   "scripts": {
     "postinstall": "node scripts/prepare-db.mjs && prisma generate",
     "dev": "node scripts/prepare-db.mjs && next dev",
-    "build": "node scripts/prepare-db.mjs && prisma generate && next build",
+    "build": "node scripts/prepare-db.mjs && prisma generate && tsx scripts/bootstrap.ts --build && next build",
     "start": "tsx scripts/bootstrap.ts && next start",
     "setup": "tsx scripts/bootstrap.ts",
     "typecheck": "tsc --noEmit",
